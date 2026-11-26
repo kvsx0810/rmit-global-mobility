@@ -404,6 +404,21 @@ body.hub main{margin-left:260px;min-height:100vh}
 .chat input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 @media (max-width:640px){.chat{right:0;bottom:0;width:100%;height:100%;border-radius:0;border:0;padding-bottom:env(safe-area-inset-bottom,0px)}.chat header{padding-top:calc(18px + env(safe-area-inset-top,0px))}}
 @media (prefers-reduced-motion:reduce){.chat{animation:none}}
+.chat .chips{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;max-height:42%;overflow-y:auto;padding-top:4px}
+.chat .chips button{text-align:left;border-radius:14px}
+.chatfoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:12px 16px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+
+/* Document checklist: staff tick what they have ready; nothing is uploaded */
+.docrow{cursor:pointer}
+.docrow input,.dready input{accent-color:var(--red);width:20px;height:20px;margin:0;flex:none;cursor:pointer}
+.dcard{cursor:pointer}
+.dready{display:flex;align-items:center;gap:10px;margin-top:auto;padding-top:4px;font-weight:700;font-size:14px}
+.dgroup{display:grid;gap:12px}
+.dgroup h2{font-size:20px;margin-top:8px}
+.dgroup .hint{margin:0;color:var(--muted);font-size:15px}
+.clinks{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px}
+.clinks a{font-weight:700;color:var(--red);text-underline-offset:4px}
+.card .note-s{font-size:14px;color:var(--muted)}
 
 /* Home paths */
 .hh-video{min-width:0}
@@ -613,11 +628,10 @@ body.personal .calall{border-color:#e60028}
     <a class="logo" href="#" aria-label="Global Mobility home"><i class="mark" aria-hidden="true"></i><span class="lk"><small>RMIT Vietnam</small><b>Global Mobility</b></span></a>
     <div class="links" id="navlinks">
       <a href="#">Home</a><a href="#renewal">Renewal</a><a href="#departure">Departure</a><a href="#faq">FAQ</a>
-      <span class="mobile-only mhead">My account</span><a href="#plan" class="mobile-only" data-myplan>My plan</a><a href="#documents" class="mobile-only">Documents</a><a href="#account" class="mobile-only">Profile &amp; settings</a>
+      <span class="mobile-only mhead">My account</span><a href="#plan" class="mobile-only" data-myplan>My plan</a><a href="#documents" class="mobile-only">Documents</a><a href="#account" class="mobile-only">Settings</a>
     </div>
     <div class="right">
       <button class="bell" id="bell" aria-label="Updates" hidden><svg viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><em id="bellN" hidden>0</em></button>
-      <a class="acct" id="acct" href="#account" hidden><span>Account</span></a>
       <button class="btn sm desk-only" data-myplan>My plan</button>
       <button class="menu" id="menuBtn" aria-expanded="false" aria-controls="navlinks" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
@@ -634,10 +648,10 @@ body.personal .calall{border-color:#e60028}
 </footer>
 <button class="fab" id="chatFab" hidden aria-label="Ask a question"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Ask</span></button>
 <aside class="chat" id="chat" hidden role="dialog" aria-label="Ask a question">
-  <header><div><b>Ask Global Mobility AI</b><small>Prototype · answers come from this guide. Check anything important with Global Mobility.</small></div><button class="ul" id="chatX">Close</button></header>
+  <header><div><b>Ask Global Mobility</b><small>Answers from RMIT's FAQ. Your email from Global Mobility is the official guide.</small></div><button class="ul" id="chatX">Close</button></header>
   <div class="chatlog" id="chatLog" aria-live="polite"></div>
   <div class="chips" id="chatSug"></div>
-  <form id="chatForm"><input id="chatIn" placeholder="Ask about permits, TRCs, leaving…" autocomplete="off" aria-label="Your question"><button class="btn sm" id="chatSend">Send</button></form>
+  <div class="chatfoot"><span>Can't find your question?</span><a class="btn sm" id="chatMail">Email Global Mobility</a></div>
 </aside>
 
 <script>
@@ -748,23 +762,31 @@ function renderQuiz(){
     state.i++;renderQuiz();window.scrollTo(0,0)};
 }
 
+/* ---------- Document lists (provisional: replace with Global Mobility's lists) ---------- */
+// The work permit step must not ask for the original passport: it is only handed over for the TRC.
+const WP_DOCS=['Copy of your passport photo page','Passport photos','Health check from an approved clinic','Police check (only if requested)'];
+const TRC_DOCS=['Passport (original)','Current TRC','Confirmation of current residential address'];
+const FAM_DOCS=['Dependant passports and TRCs','Birth or marriage certificates, family book'];
+const LEAVE_DOCS=['Passport (original)','Current TRC','Required forms from Global Mobility','Temporary residence registration with local police','Preferred flight dates','Other supporting documents if requested'];
+const groupDocs=(P,k)=>{const g=P.groups.find(x=>x.key===k);return g?g.list:[]};
+const allDocs=groups=>[...new Set(groups.flatMap(g=>g.list))];
+
 /* ---------- Plans ---------- */
 function renewPlan(a){
   const E=new Date(a.expiry+'T12:00:00'),d=n=>addDays(E,-n);
   const fam=a.deps==='yes';
-  const docs=['Passport (original)','Current TRC','Passport photos','Health check from an approved clinic','Confirmation of current residential address','Police check (only if requested)'];
-  if(fam)docs.push('Dependant passports and TRCs','Birth or marriage certificates, family book');
-  return{title:'Your renewal plan',docs,
+  const groups=[{key:'wp',title:'Work permit documents',list:WP_DOCS},{key:'trc',title:'TRC documents',list:fam?[...TRC_DOCS,...FAM_DOCS]:TRC_DOCS}];
+  return{title:'Your renewal plan',groups,docs:allDocs(groups),
     closing:['Timely documents. Timely renewal.','Respond promptly to renewal requests, and we\'ll take care of the rest.'],
     facts:[['TRC expires',short(E)],['Documents due',short(d(LEAD.docsDue))],['No-travel window',short(d(LEAD.trcOnline))+'–'+short(d(LEAD.trcDone)),1],['Done by',short(d(LEAD.trcDone))]],
     warns:[d(LEAD.renewEmail)<today?['You are already inside the renewal window','Contact Global Mobility today.']:null,
       a.travel!=='no'?['Tell Global Mobility about your trips first','Do it before the renewal starts so they can plan around the no-travel window.']:null].filter(Boolean),
     steps:[
-      {at:d(LEAD.renewEmail),who:'gm',obj:'Envelope',t:'You get an email from Global Mobility',p:'It lists the documents to send and your deadline. Watch your RMIT inbox.',why:'Renewal starts well before expiry because the work permit and TRC are processed one after the other.'},
+      {at:d(LEAD.renewEmail),who:'gm',obj:'Envelope',cal:1,t:'You get an email from Global Mobility',p:'It lists the documents to send and your deadline. Watch your RMIT inbox.',why:'Renewal starts well before expiry because the work permit and TRC are processed one after the other.'},
       {at:d(LEAD.renewEmail),who:'you',obj:'Suitcase',act:1,t:'Share your travel plans',p:'Tell Global Mobility about any trips, even ones you haven\'t booked yet.',why:'Once your passport goes to Immigration you can\'t travel. Knowing your plans lets them time the application.'},
-      {at:d(LEAD.docsDue),who:'you',obj:'Clipboard',docs:1,act:1,t:'Send your documents',p:'Upload each one here, or send it the way the Global Mobility email asks.',why:'Timely documents, timely renewal. One missing document holds up the whole application.'},
+      {at:d(LEAD.docsDue),who:'you',obj:'Clipboard',docs:'wp',act:1,cal:1,t:'Send your work permit documents',p:'Send them the way the Global Mobility email asks. Tick each one here when you have it ready. Keep your original passport for now: it is only needed for the TRC.',why:'Timely documents, timely renewal. One missing document holds up the whole application.'},
       {at:d(LEAD.wpSubmit),end:d(LEAD.wpDone),who:'gm',obj:'Contract',t:'Your work permit is renewed',p:'Global Mobility prepares and submits it. Nothing needed from you unless they ask.',why:'The work permit has to be renewed before the TRC can be applied for.'},
-      {at:d(LEAD.trcDocs),who:'you',obj:'Envelope',act:1,t:'Send the TRC documents',p:'Global Mobility emails you for a few more documents once the work permit is approved.',why:'This starts the TRC application. A quick reply keeps your dates on track.'},
+      {at:d(LEAD.trcDocs),who:'you',obj:'Envelope',docs:'trc',act:1,cal:1,t:'Send your TRC documents',p:'Global Mobility emails you once the work permit is approved. This is when your original passport is needed.',why:'This starts the TRC application. A quick reply keeps your dates on track.'},
       {at:d(LEAD.trcOnline),end:d(LEAD.trcDone),who:'gm',obj:'Passport',kind:'notravel',t:'No travel',p:'Global Mobility applies online, then submits in person at the Immigration Office. Your passport stays there.',why:'Without your passport you can\'t travel, in Vietnam or abroad. Plan trips for before or after these dates.'},
       {at:d(LEAD.trcDone),who:'you',obj:'Stamp',t:'Collect your new documents',p:'Global Mobility tells you when your passport, work permit and TRC are ready.',why:'Your renewal is complete and you can travel again.'}
     ]};
@@ -773,24 +795,24 @@ function leavePlan(a){
   const L=new Date(a.lastDay+'T12:00:00'),d=n=>addDays(L,n);
   const fam=a.depsLeave==='yes';
   const eligible=a.contract==='fixed'&&(a.reason==='end'||a.service==='yes');
-  const docs=['Passport (original)','Current TRC','Required forms from Global Mobility','Temporary residence registration with local police','Preferred flight dates and country of domicile','Other supporting documents if requested'];
-  if(fam)docs.push('Passports and TRCs for approved direct dependants');
-  return{title:'Your departure plan',docs,
+  const groups=[{key:'leave',title:'Departure documents',list:fam?[...LEAVE_DOCS,'Passports and TRCs for approved direct dependants']:LEAVE_DOCS}];
+  return{title:'Your departure plan',groups,docs:allDocs(groups),
     closing:['Ready for your next chapter','Thank you for your contribution to RMIT Vietnam. We wish you every success.'],
     facts:[['Last day',short(L)],['Documents due',short(d(-LEAD.leaveDocs))],['No-travel window',short(d(-LEAD.exitStart))+'–'+short(d(LEAD.exitDone)),1],['Fly out',short(d(LEAD.fly))]],
     warns:[!eligible?['You may not be eligible for a repatriation flight','Global Mobility still handles your exit visa.']:null].filter(Boolean),
     steps:[
-      {at:d(-LEAD.leaveEmail),who:'gm',obj:'Envelope',t:'You get an email from Global Mobility',p:'It covers your documents, your flight home and the exit visa.',why:'Eligible staff are on a fixed-term contract, with at least 12 months of service if they resign.'},
-      {at:d(-LEAD.leaveDocs),who:'you',obj:'Clipboard',docs:1,act:1,t:'Send your documents',p:'Upload each one here, or send it the way the Global Mobility email asks.',why:'Your flight and exit visa both depend on these. Late documents push back your departure.'},
-      eligible?{at:d(-LEAD.flight),who:'gm',obj:'Plane',t:'Your flight is booked for you',p:'One-way economy to your country of domicile'+(fam?', for you and your approved direct dependants.':'.'),why:'It must be booked by Global Mobility through RMIT\'s travel vendor. Flights you book yourself are not reimbursed.'}:null,
+      {at:d(-LEAD.leaveEmail),who:'gm',obj:'Envelope',cal:1,t:'You get an email from Global Mobility',p:'It covers your documents, your flight home and the exit visa.',why:'The flight home is for staff who have completed at least 12 months of their contract, or whose contract RMIT ends.'},
+      {at:d(-LEAD.leaveDocs),who:'you',obj:'Clipboard',docs:'leave',act:1,cal:1,t:'Send your documents',p:'Send them the way the Global Mobility email asks. Tick each one here when you have it ready.',why:'Your flight and exit visa both depend on these. Late documents push back your departure.'},
+      eligible?{at:d(-LEAD.flight),who:'gm',obj:'Plane',t:'Your flight is booked for you',p:'One-way economy to your home country'+(fam?', for you and your direct dependants.':'.'),why:'It must be booked by Global Mobility through RMIT\'s travel management company. Flights you book yourself are not reimbursed.'}:null,
       {at:d(-LEAD.exitStart),end:d(LEAD.exitDone),who:'gm',obj:'Passport',kind:'notravel',t:'No travel',p:'Global Mobility submits your exit visa. Your passport stays with the authorities.',why:'Processing typically takes around 7–10 working days (sample, to confirm). No trips in Vietnam or abroad until it\'s back.'},
-      {at:L,who:'you',obj:'Door',t:'Your last working day',p:'Return your staff card and equipment as your manager advises.',why:'Your exit visa and flight are timed around this date.'},
+      {at:L,exact:1,who:'you',obj:'Door',t:'Your last working day',p:'Return your staff card and equipment as your manager advises.',why:'Your exit visa and flight are timed around this date.'},
       {at:d(LEAD.exitDone),who:'gm',obj:'Stamp',t:'Your passport comes back',p:'It has your exit visa inside. Global Mobility confirms your travel arrangements.',why:'You are now cleared to leave Vietnam.'},
       {at:d(LEAD.fly),who:'you',obj:'Plane',t:'Fly home',p:'You\'re ready to depart Vietnam.',why:'Thank you for your contribution to RMIT Vietnam.'}
     ].filter(Boolean)};
 }
 function managerPlan(a){
-  return{title:a&&a.hr?'Supporting international staff':'Supporting your team',docs:['List of team members on work permits','Upcoming travel and conference dates','Contract end dates'],
+  const groups=[{key:'team',title:'What to keep track of',list:['List of team members on work permits','Upcoming travel and conference dates','Contract end dates']}];
+  return{title:a&&a.hr?'Supporting international staff':'Supporting your team',groups,docs:allDocs(groups),
     facts:[['Renewals start','~3 months out'],['Departures start','~2 months out'],['No-travel windows','2–3 weeks',1],['Your role','Remind · plan']],warns:[],
     steps:[
       {who:'you',obj:'Calendar',t:'Know your team\'s dates',p:'Keep a list of when each person\'s work permit and TRC expire.',why:'Renewals start about three months out. Early reminders prevent late documents.'},
@@ -811,8 +833,8 @@ const when=n=>n===0?'today':n===1?'tomorrow':n===-1?'yesterday':n>0?`in ${n} day
 const LABEL={done:'Done',now:'In progress',soon:'Due soon',overdue:'Overdue',upcoming:'Upcoming',todo:'To do'};
 function planFor(a){if(!a||!a.role||a.role==='manager')return null;return a.role==='manager'?managerPlan(a):a.need==='leave'?leavePlan(a):renewPlan(a)}
 function currentPlan(){return planFor(state.answers)}
-function statusOf(P,s,i,done=db.done,files=db.files){
-  if(done[P.title+'#'+i]||(s.docs&&P.docs.every(d=>files[d])))return'done';
+function statusOf(P,s,i,done=db.done,checked=db.checked){
+  if(done[P.title+'#'+i]||(s.docs&&groupDocs(P,s.docs).every(d=>checked[d])))return'done';
   if(!s.at)return'todo';
   if(s.act){const n=daysTo(s.at);return n<0?'overdue':n<=14?'soon':'upcoming'}
   if(now()>=(s.end||s.at))return'done';
@@ -878,20 +900,25 @@ function openDrawer(){
   draw();document.body.append(sc,d);d.querySelector('#dx').focus();
 }
 
-/* Calendar: one-click Outlook / Google events per step */
+/* Dates: a single date is the latest day to finish that step ("By"); a window shows its range */
+const due=s=>s.kind==='notravel'?`${short(s.at)} – ${short(s.end)}`:(s.exact?'':'By ')+short(s.end||s.at);
+
+/* Calendar: one-hour reminder at the start of the deadline day (Vietnam time), only on steps marked cal */
+const CAL_START=[8,30],TZ='+07:00';
+const hm=(h,m)=>String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
 function calLinks(s){
-  const en=addDays(s.end||s.at,1),title='RMIT Global Mobility: '+s.t+(s.kind==='notravel'?' (passport with Immigration)':'');
-  const body=s.p+' '+(s.why||'')+' Estimated date from your Global Mobility plan. Your email from Global Mobility is the official timeline.';
+  const day=iso(s.at),[h,m]=CAL_START,st=hm(h,m),en=hm(h+1,m),title='RMIT Global Mobility: '+s.t;
+  const body=s.p+' Deadline: '+fmt(s.at)+'. Estimated date from your Global Mobility plan. Your email from Global Mobility is the official timeline.';
   return{
-    g:'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:title,dates:iso(s.at).replace(/-/g,'')+'/'+iso(en).replace(/-/g,''),details:body}),
-    o:'https://outlook.office.com/calendar/0/deeplink/compose?'+new URLSearchParams({path:'/calendar/action/compose',rru:'addevent',subject:title,body,startdt:iso(s.at),enddt:iso(en),allday:'true'})};
+    g:'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:title,dates:day.replace(/-/g,'')+'T'+st.replace(':','')+'00/'+day.replace(/-/g,'')+'T'+en.replace(':','')+'00',ctz:'Asia/Ho_Chi_Minh',details:body}),
+    o:'https://outlook.office.com/calendar/0/deeplink/compose?'+new URLSearchParams({path:'/calendar/action/compose',rru:'addevent',subject:title,body,startdt:day+'T'+st+':00'+TZ,enddt:day+'T'+en+':00'+TZ})};
 }
 const calBtns=s=>{const l=calLinks(s);return `<a class="calbtn" href="${esc(l.o)}" target="_blank" rel="noopener">Outlook</a><a class="calbtn" href="${esc(l.g)}" target="_blank" rel="noopener">Google</a>`};
 function calAll(P){
-  const d=P.steps.filter(s=>s.at);if(!d.length)return'';
-  return `<details class="calall"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Add all dates to Outlook or Google Calendar</summary>
-    <div class="callist">${d.map(s=>`<div class="calitem"><span><b>${esc(s.t)}</b><small>${short(s.at)}${s.end?' – '+short(s.end):''}</small></span><span class="calbtns">${calBtns(s)}</span></div>`).join('')}</div>
-    <small class="muted">Each button opens the event ready to save. Outlook opens your RMIT (Microsoft 365) calendar.</small></details>`;
+  const d=P.steps.filter(s=>s.at&&s.cal);if(!d.length)return'';
+  return `<details class="calall"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Add reminders to Outlook or Google Calendar</summary>
+    <div class="callist">${d.map(s=>`<div class="calitem"><span><b>${esc(s.t)}</b><small>${due(s)} · ${hm(...CAL_START)}, 1 hour</small></span><span class="calbtns">${calBtns(s)}</span></div>`).join('')}</div>
+    <small class="muted">Each button opens a one-hour reminder at the start of the day, ready to save. Outlook opens your RMIT (Microsoft 365) calendar.</small></details>`;
 }
 
 function editAnswers(i){delete state.answers._sample;state.i=i;if(location.hash==='#start')renderQuiz();else location.hash='start'}
@@ -906,7 +933,7 @@ function teamHtml(){
     <div class="docs">${t.length?t.map((m,i)=>{
       const P=m.type==='leave'?leavePlan({lastDay:m.date,contract:'fixed',reason:'end',depsLeave:'no'}):renewPlan({expiry:m.date,travel:'no',deps:'no'});
       const nt=P.steps.find(x=>x.kind==='notravel'),nx=P.steps.find(x=>x.at&&(x.end||x.at)>=now());
-      return `<div class="docrow"><span class="dicon">${esc((m.name||'?').slice(0,1).toUpperCase())}</span><span><b>${esc(m.name)} · ${m.type==='leave'?'Leaving RMIT':'Renewal'}</b><small>${nx?'Next: '+esc(nx.t)+' · '+short(nx.at):'All steps done'}${nt?' · No travel '+short(nt.at)+'–'+short(nt.end):''}</small></span><span class="dact"><button class="calbtn" data-tm="${i}">Remove</button></span></div>`}).join('')
+      return `<div class="docrow"><span class="dicon">${esc((m.name||'?').slice(0,1).toUpperCase())}</span><span><b>${esc(m.name)} · ${m.type==='leave'?'Leaving RMIT':'Renewal'}</b><small>${nx?'Next: '+esc(nx.t)+' · '+due(nx):'All steps done'}${nt?' · No travel '+short(nt.at)+'–'+short(nt.end):''}</small></span><span class="dact"><button class="calbtn" data-tm="${i}">Remove</button></span></div>`}).join('')
       :'<p class="muted" style="margin:0">No one added yet.</p>'}</div>
     <form id="teamForm" class="teamform"><input id="tmName" placeholder="Name or initials" maxlength="40" required aria-label="Name or initials">
       <select id="tmType" aria-label="Their situation"><option value="renew">Renewing WP and TRC</option><option value="leave">Leaving RMIT</option></select>
@@ -928,8 +955,6 @@ function renderPlan(){
   const N=P.steps.length,k=Math.max(0,Math.min(state.step||0,N+1));
   state.step=k;
   const S=P.steps.map((s,i)=>statusOf(P,s,i));
-  const checks=()=>P.docs.map((t,i)=>`<label class="check ${db.checked[t]?'done':''}" for="c${i}"><input type="checkbox" id="c${i}" data-doc="${esc(t)}" ${db.checked[t]?'checked':''}><span>${esc(t)}</span></label>`).join('');
-  const range=s=>`${short(s.at)}${s.end?' – '+short(s.end):''}`;
   const dots=`<div class="dots">${Array.from({length:N+2},(_,i)=>{const st=i>0&&i<=N?S[i-1]:'',nt=i>0&&i<=N&&P.steps[i-1].kind==='notravel';
     return `<button aria-label="${i===0?'Overview':i>N?'Checklist':'Step '+i+', '+LABEL[st]}" class="${i===k?'on':''} ${nt?'nt':''} ${st==='done'?'ok':st==='overdue'?'bad':''}" data-s="${i}"></button>`}).join('')}</div>`;
   let body;
@@ -941,14 +966,14 @@ function renderPlan(){
       ${a._sample?`<div class="warn"><b>This is a sample plan</b><span>The dates are examples. <button class="ul" id="ownPlan">${load()?'Back to my plan':'Build my own plan'}</button> · <button class="ul" id="otherSample">See a ${a.need==='leave'?'renewal':'departure'} sample</button></span></div>`
         :`<div class="planact"><button class="ul" id="editAns">Change my answers</button>${a.role!=='manager'?`<button class="ul" id="switchPlan">Switch to a ${a.need==='leave'?'renewal':'departure'} plan</button>`:''}</div>`}
       ${gmCard()}
-      ${nx?`<div class="next ${S[ci]}"><span class="kicker">Next up · ${LABEL[S[ci]]}</span><b>${esc(nx.t)}</b>${nx.at?`<span>${range(nx)} · ${when(daysTo(nx.at))}</span>`:''}<button class="btn" data-s="${ci+1}">Open this step →</button></div>`
+      ${nx?`<div class="next ${S[ci]}"><span class="kicker">Next up · ${LABEL[S[ci]]}</span><b>${esc(nx.t)}</b>${nx.at?`<span>${due(nx)} · ${when(daysTo(nx.at))}</span>`:''}<button class="btn" data-s="${ci+1}">Open this step →</button></div>`
         :`<div class="next"><span class="kicker">All steps done</span><b>${esc(P.closing?P.closing[0]:'You\'re all set')}</b></div>`}
       <div class="prog"><div class="bar"><i style="width:${Math.round(doneN/N*100)}%"></i></div><span>${doneN} of ${N} steps done</span></div>
       ${a.role==='manager'?teamHtml():''}
       ${calAll(P)}
       ${P.warns.map(([b,t])=>`<div class="warn"><b>${esc(b)}</b><span>${esc(t)}</span></div>`).join('')}
       ${a._skipped&&a._skipped.length?`<div class="warn"><b>You skipped ${a._skipped.length} question${a._skipped.length>1?'s':''}</b><span>Dates and documents use typical values. <button class="ul" id="redo">Answer them now</button></span></div>`:''}
-      <div class="tlist">${P.steps.map((s,i)=>`<button class="srow ${S[i]}" data-s="${i+1}"><span class="st">${S[i]==='done'?'✓':i+1}</span><span><b>${esc(s.t)}</b>${s.at?`<small>${range(s)}</small>`:''}</span><span class="chip ${S[i]}">${LABEL[S[i]]}</span></button>`).join('')}</div>
+      <div class="tlist">${P.steps.map((s,i)=>`<button class="srow ${S[i]}" data-s="${i+1}"><span class="st">${S[i]==='done'?'✓':i+1}</span><span><b>${esc(s.t)}</b>${s.at?`<small>${due(s)}</small>`:''}</span><span class="chip ${S[i]}">${LABEL[S[i]]}</span></button>`).join('')}</div>
       ${maxD!==null?`<details class="demo" ${state.sim?'open':''}><summary>Prototype: preview another date</summary><label for="sim" class="small muted" id="simL">${fmt(now())}</label><input type="range" id="sim" min="-30" max="${maxD}" value="${state.sim||0}"></details>`:''}`;
   }else if(k<=N){
     const s=P.steps[k-1],key=P.title+'#'+(k-1),canMark=s.act||!s.at;
@@ -956,26 +981,26 @@ function renderPlan(){
         ${O(s.obj)}
         <span class="kicker">Step ${k} of ${N} · ${s.who==='you'?'You':'Global Mobility'}</span>
         <span class="chip ${S[k-1]}" style="justify-self:start">${LABEL[S[k-1]]}${s.at&&S[k-1]!=='done'?' · '+when(daysTo(s.at)):''}</span>
-        ${s.at?`<div class="when">${range(s)}</div>`:''}
+        ${s.at?`<div class="when">${due(s)}</div>`:''}
         <h2>${esc(s.t)}</h2>
         <p>${esc(s.p)}</p>
-        ${s.docs?`<div class="docs">${P.docs.map(docRow).join('')}</div>`:''}
+        ${s.docs?`<div class="docs">${groupDocs(P,s.docs).map(docRow).join('')}</div>`:''}
         ${canMark?`<button class="btn ${db.done[key]?'back':'red'}" id="md" style="justify-self:start">${db.done[key]?'✓ Done · undo':'Mark as done'}</button>`:''}
         <div class="why"><b>Why it matters</b><span>${esc(s.why)}</span></div>
-        ${s.at?`<div class="cal"><span class="kicker">Add to calendar</span>${calBtns(s)}</div>`:''}
+        ${s.at&&s.cal?`<div class="cal"><span class="kicker">Remind me · ${hm(...CAL_START)}, 1 hour</span>${calBtns(s)}</div>`:''}
       </div>
       <div class="navrow"><button class="btn back" data-s="${k-1}">← Back</button><button class="btn ${k===N?'red':''}" data-s="${k+1}">${k===N?'Finish':'Next'} →</button></div>`;
   }else{
     body=`<span class="kicker">All set</span>
       <h1 class="d">${esc(P.closing?P.closing[0]:'Your checklist')}</h1>
       ${P.closing?`<p style="margin:0;font-size:18px;color:var(--muted)">${esc(P.closing[1])}</p>`:''}
-      <div class="stage"><h2>Your documents</h2><div class="docs">${P.docs.map(docRow).join('')}</div><a class="ul" href="#documents" style="justify-self:start">Open documents page</a></div>
+      ${P.groups.map(g=>`<div class="stage"><h2>${esc(g.title)}</h2><div class="docs">${g.list.map(docRow).join('')}</div></div>`).join('')}
+      <a class="ul" href="#documents" style="justify-self:start">Open documents page</a>
       <div class="contact"><span class="small" style="opacity:.8">Questions?</span><b>Email Global Mobility</b><code>[GM email — to confirm]</code></div>
       <div class="navrow"><button class="btn back" data-s="0">← Overview</button><button class="ul" id="restart">Start a new plan</button></div>`;
   }
   app.innerHTML=`<section class="g"><div class="plan view">${dots}${body}</div></section>`;
   app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{state.step=+b.dataset.s;renderPlan();window.scrollTo(0,0)});
-  app.querySelectorAll('[data-doc]').forEach(c=>c.onchange=()=>{db.checked[c.dataset.doc]=c.checked;persist();c.parentElement.classList.toggle('done',c.checked)});
   const md=document.getElementById('md');
   if(md)md.onclick=()=>{const key=P.title+'#'+(k-1);db.done[key]=!db.done[key];persist();renderPlan()};
   const sim=document.getElementById('sim');
@@ -1051,37 +1076,53 @@ const HUB={
     ['We file it for you','Global Mobility prepares and submits both applications, online and in person.'],
     ['No travel in the TRC window','Your passport is with Immigration. Tell Global Mobility about trips before anything starts.']]},
   departure:{img:'img/departure.png',video:['Leaving RMIT Vietnam','1:00'],title:'Leaving RMIT Vietnam',obj:'Plane',bg:'--band',items:[
-    ['Check eligibility','Fixed-term staff whose contract ends, or who resign after 12 months or more.'],
-    ['We book the flight','One-way economy to your country of domicile, through RMIT\'s travel vendor only.'],
-    ['Exit visa','Global Mobility prepares and submits it. Processing takes time, so plan ahead.'],
+    ['Check eligibility','Staff who have completed at least 12 months of their contract. If RMIT ends your contract, you are still eligible.',null,'policy'],
+    ['We book the flight','One-way economy to your home country, booked by Global Mobility through RMIT\'s travel management company only.'],
+    ['Exit visa','Global Mobility prepares and submits it. Processing takes time, so plan ahead.','Applicable to staff holding TRCs/visas sponsored by RMIT.'],
     ['No travel until you leave','No domestic or international trips while your exit visa is processed.']]},
 };
+// Policy documents. Set these once Global Mobility confirms where staff should open them.
+const POLICY_URL='',FAQ_PDF_URL='';
+// Global Mobility's email address, to confirm. Empty opens a blank email with the subject filled in.
+const GM_EMAIL='';
+const mailto=()=>'mailto:'+GM_EMAIL+'?subject='+encodeURIComponent('Question about my work permit, TRC or departure');
+function policyLinks(){
+  return `<div class="clinks">${POLICY_URL?`<a href="${esc(POLICY_URL)}" target="_blank" rel="noopener">Relocation assistance policy</a>`:'<span class="note-s">Policy link: to be added</span>'}${FAQ_PDF_URL?`<a href="${esc(FAQ_PDF_URL)}" target="_blank" rel="noopener">Official FAQ</a>`:''}<a href="#faq">FAQ</a></div>`;
+}
+// Renewal answers are from the brief; repatriation answers are from RMIT's "FAQs for Relocation and Repatriation Assistance".
 const FAQ=[
   ['When does my renewal start?','About three months before your TRC expires. Global Mobility emails you with instructions. (Sample timing: to be confirmed.)'],
   ['Can I travel while my TRC is being renewed?','No. Your passport is held by Immigration during the application. Tell Global Mobility about any plans before the renewal starts.'],
-  ['Can I book my own flight home?','No. Repatriation flights must be booked by Global Mobility through RMIT\'s vendor, or they will not be reimbursed.'],
-  ['Where can the flight go?','To your country of domicile, one way, economy class.'],
-  ['What documents do I need to renew?','Passport, current TRC, photos, a health check at an approved clinic, proof of your current address, and a police check if requested. Family members need birth or marriage certificates and a family book.'],
+  ['What documents do I need for the work permit?','A copy of your passport photo page, photos, a health check from an approved clinic, and a police check if requested. You keep your original passport until the TRC step. (List to be confirmed by Global Mobility.)'],
+  ['What documents do I need for the TRC?','Your original passport, current TRC and proof of your current address. Family members need their passports and TRCs, and birth or marriage certificates or a family book. (List to be confirmed by Global Mobility.)'],
   ['How long does government processing take?','It varies. Exit visas typically take around 7–10 working days. Renewal timelines in this planner are samples until Global Mobility confirms them.'],
-  ['Who is eligible for a repatriation flight?','Generally staff on a fixed-term contract with at least 12 months of service. Eligible staff receive instructions from Global Mobility by email.'],
-  ['Are my family included?','Direct dependants on your TRC are included in the renewal and in the repatriation flight.'],
-  ['What if I miss a deadline?','Contact Global Mobility straight away. Late documents can delay your renewal and affect your right to work.']
+  ['What if I miss a deadline?','Contact Global Mobility straight away. Late documents can delay your renewal and affect your right to work.'],
+  ['Who is eligible for a repatriation flight?','Staff who have completed at least 12 months of their contract. If you resign before 12 months, you are not eligible. If RMIT ends your contract, including at probation, you are still eligible.'],
+  ['How do I apply for the repatriation flight?','Submit a ticket through Service Connect / People Support right after you resign in Workday, or once your line manager confirms your contract won\'t be renewed. For urgent help, contact Global Mobility directly.'],
+  ['Can I book my own flight home?','No. It must be booked by Global Mobility through RMIT\'s travel management company, or it won\'t be reimbursed.'],
+  ['Where can the flight go?','Only to your home country, based on your nationality. If you have more than one nationality, it is the one used for your work permit under RMIT\'s sponsorship.'],
+  ['Is there a limit on the flight cost?','No limit on the airfare, but it is economy class only. It doesn\'t cover getting to the airport, shipping, pets, excess baggage or household items.'],
+  ['Which family members are included?','Your direct dependants: your legal spouse (you are named on the marriage certificate) and your biological or adopted children (you are named on the birth or adoption certificate). There is no limit on the number. Parents, de facto partners and friends are not covered.'],
+  ['Can I get cash instead of a ticket?','No. If a dependant doesn\'t need the flight, the benefit can\'t be paid out in cash.'],
+  ['What if my exit visa expires before my flight?','It can\'t be extended. Your flight must be before your exit visa expires, no later than 15 days after your last working day.'],
+  ['Do I pay tax on the flight home?','Yes. The repatriation flight is a taxable benefit and you pay the personal income tax on it. RMIT doesn\'t cover that tax.'],
+  ['Do I repay my relocation support if I resign early?','If you resign within the first 75% of your employment term, you repay a pro-rata part of it (work permit, visa and TRC costs are not included). It comes out of your final salary. After that, or if RMIT ends your contract, you repay nothing.']
 ];
 function renderHub(key){
   if(key==='faq'){
     app.innerHTML=`<div class="view"><section class="band g"><div class="wrap hub-band center">
-      <h1 class="d">Questions, answered</h1><p class="sub">The things international staff ask Global Mobility most. The full Relocation and Repatriation Assistance FAQ will be added here.</p>
+      <h1 class="d">Questions, answered</h1><p class="sub">The things international staff ask Global Mobility most, including RMIT's Relocation and Repatriation Assistance FAQ.</p><div style="display:flex;justify-content:center">${policyLinks()}</div>
       <div style="height:48px"></div></div></section>
       <section class="g"><div class="wrap">
         <div class="faq">${FAQ.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
-        <div class="panel center"><h2 class="d">Didn't find your answer?</h2><p class="sub">Ask our assistant, or contact the Global Mobility team directly.</p><div class="ctas"><button class="btn" data-chat>Ask a question</button></div><div class="homefoot" style="justify-content:center"><span>Email: <b>[to confirm]</b></span><span>Phone: <b>[to confirm]</b></span><span>Office: <b>Saigon South · Hanoi, hours to confirm</b></span></div></div>
+        <div class="panel center"><h2 class="d">Didn't find your answer?</h2><p class="sub">Contact the Global Mobility team directly.</p><div class="ctas"><a class="btn" href="${esc(mailto())}">Email Global Mobility</a></div><div class="homefoot" style="justify-content:center"><span>Email: <b>[to confirm]</b></span><span>Phone: <b>[to confirm]</b></span><span>Office: <b>Saigon South · Hanoi, hours to confirm</b></span></div></div>
       </div></section></div>`;
   }else{
     const h=HUB[key];
     app.innerHTML=`<div class="view"><section class="band g overlap" style="background:linear-gradient(var(${h.bg}) 0 62%,var(--bg) 62%)"><div class="wrap hub-band center">
       <h1 class="d">${esc(h.title)}</h1>
       ${h.img?`<img class="hubimg" src="${h.img}" alt="">`:O(h.obj)}
-      <div class="hub-cards" style="text-align:left">${h.items.map(([t,p],k)=>`<div class="card"><span class="k">${k+1}</span><h3>${esc(t)}</h3><p>${esc(p)}</p></div>`).join('')}</div>
+      <div class="hub-cards" style="text-align:left">${h.items.map(([t,p,note,links],k)=>`<div class="card"><span class="k">${k+1}</span><h3>${esc(t)}</h3><p>${esc(p)}</p>${note?`<p class="note-s">${esc(note)}</p>`:''}${links==='policy'?policyLinks():''}</div>`).join('')}</div>
     </div></section>
     <section class="g"><div class="wrap"><div class="panel center"><h2 class="d">Get your own dates</h2><p class="sub">The planner turns this guide into a timeline for you.</p>
       <div class="ctas"><button class="btn" data-start>Build my plan</button><a class="ul" href="#faq">Read the FAQ</a></div></div></div></section></div>`;
@@ -1145,188 +1186,100 @@ function setRole(v){
   toast('Now previewing as '+({staff:'international staff',manager:'a line manager',hr:'HR'})[v]+'.');
 }
 function renderAccount(){
-  const m=acct.me,signed=!!(m&&m.id),P=currentPlan();
+  const P=currentPlan();
   let planHtml;
   if(P){const S=P.steps.map((x,i)=>statusOf(P,x,i)),dn=S.filter(x=>x==='done').length,ci=S.findIndex(x=>x!=='done');
     planHtml=`<b>${esc(P.title)}</b><div class="prog"><div class="bar"><i style="width:${Math.round(dn/S.length*100)}%"></i></div><span>${dn} of ${S.length} steps done${ci>=0?' · next: '+esc(P.steps[ci].t):''}</span></div><a class="btn" href="#plan" id="openPlan" style="justify-self:start">Open my plan</a>`}
   else planHtml=`<p>You haven't built a plan yet.</p><button class="btn red" data-start style="justify-self:start">Build my plan</button>`;
+  const ready=P?P.docs.filter(d=>db.checked[d]).length:Object.values(db.checked).filter(Boolean).length;
   app.innerHTML=`<section class="g"><div class="plan view">
-    <span class="kicker">Account</span>
-    <div class="profile"><img alt="" id="av"><div><b id="nm"></b><span class="chip ${acct.admin?'soon':''}">${acct.admin?'Global Mobility admin':signed?'Staff':'Guest'}</span></div></div>
-    <div class="stage"><h2>Sign-in</h2><p>${!acct.ready?'Checking your account…':signed?'You\'re signed in with RMIT single sign-on.':'You\'re not signed in, so your plan is saved on this device only.'}</p>${signed?`<span class="kicker" id="syncS">${SYNC[acct.sync]||''}</span>`:''}</div>
+    <h1 class="d">Settings</h1>
     <div class="stage"><h2>${userRole()==='staff'?'Your plan':'Your team'}</h2>${planHtml}</div>
-    <div class="stage"><h2>Documents</h2><p>${Object.values(db.files).filter(Boolean).length} uploaded</p><a class="btn back" href="#documents" style="justify-self:start">Open documents</a></div>
+    <div class="stage"><h2>Documents</h2><p>${P?ready+' of '+P.docs.length+' ready':ready+' ready'}</p><a class="btn back" href="#documents" style="justify-self:start">Open documents</a></div>
     ${P?`<div class="stage"><h2>Reminders</h2><p>${db.prefs.lead.length?'Before each deadline: '+db.prefs.lead.map(l=>l===1?'1 day':l+' days').join(', ')+'.':'No reminders set.'}</p><button class="btn back" id="rem" style="justify-self:start">Change reminders</button></div>`:''}
-    ${acct.admin&&acct.cloud?`<a class="btn" href="#gm" style="justify-self:start">Open the Global Mobility dashboard</a>`:''}
-    <div class="stage"><h2>Your data</h2><p>${signed?'Your answers, dates and ticks are saved to your account. The Global Mobility team can see your plan so they can help.':'Your answers, dates and ticks are saved in this browser.'}</p><button class="btn back" id="wipe" style="justify-self:start">Delete my plan</button></div>
+    <div class="stage"><h2>Your data</h2><p>Your answers, dates and ticks are saved in this browser only. Nothing is sent anywhere. If you switch device or browser, or clear your history, you will need to build your plan again.</p><button class="btn back" id="wipe" style="justify-self:start">Delete my plan</button></div>
   </div></section>`;
-  const av=document.getElementById('av');if(m)av.src=m.avatarUrl;else av.hidden=true;
-  document.getElementById('nm').textContent=(m&&m.name)||(signed?'You':'Not signed in');
   const r=document.getElementById('rem');if(r)r.onclick=openDrawer;
   app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));
   const op=document.getElementById('openPlan');if(op)op.onclick=()=>{state.step=0};
   const w=document.getElementById('wipe');
-  w.onclick=async()=>{
+  w.onclick=()=>{
     if(!w.dataset.arm){w.dataset.arm='1';w.textContent='Tap again to delete for good';w.classList.replace('back','red');return}
     w.disabled=true;clearTimeout(syncT);
-    if(acct.assets)for(const f of Object.values(db.files||{}))if(f&&f.id){try{await acct.assets.delete(f.id)}catch(e){}}
-    if(acct.cloud&&acct.uid){try{await acct.cloud.doc('plans/'+acct.uid).delete()}catch(e){}}
     try{localStorage.removeItem(KEY);localStorage.removeItem(STORE)}catch(e){}
     state.answers={};db.done={};db.checked={};db.seen={};db.files={};lastSent='';acct.remote=null;
     location.hash='';rerender();
   };
 }
 
-/* ---------- Documents: demo uploads kept on this device ---------- */
-const RENEW_DOCS=['Passport (original)','Current TRC','Passport photos','Health check from an approved clinic','Confirmation of current residential address','Police check (only if requested)'];
-const LEAVE_DOCS=['Passport (original)','Current TRC','Required forms from Global Mobility','Temporary residence registration with local police','Preferred flight dates and country of domicile','Other supporting documents if requested'];
-const UP_OK=['application/pdf','image/png','image/jpeg','image/webp'];
-const UPERR={too_large:'That file is over 20 MB. Try a smaller scan.',unsupported_type:'Upload a PDF, JPG, PNG or WebP file.',quota_or_state:'Storage is full right now. Email the file to Global Mobility.',rate_limited:'Too many uploads at once. Wait a moment and try again.',store_unavailable:'Upload failed. Try again.',_:'Couldn\'t upload. Try again, or email the file to Global Mobility.'};
-const fmtSize=b=>b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1)+' MB';
+/* ---------- Documents: a checklist staff tick on this device; nothing is uploaded ---------- */
 function toast(t){let el=document.getElementById('toast');if(!el){el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');document.body.append(el)}
   el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),4000)}
 function docRow(doc){
-  const f=db.files[doc];
-  return `<div class="docrow ${f?'up':''}"><span class="dicon">${f?'✓':''}</span>
-    <span><b>${esc(doc)}</b><small>${f?(f.local?'Demo only, not sent · ':'Submitted · ')+esc(f.name)+' · '+fmtSize(f.size):'Not uploaded yet'}</small></span>
-    <span class="dact">${f?`${f.id?`<a class="calbtn" href="/_blob/${esc(f.id)}" target="_blank" rel="noopener">View</a>`:''}<button class="calbtn" data-rm="${esc(doc)}">Remove</button>`
-      :`<label class="calbtn up-l"><input type="file" accept="${UP_OK.join(',')}" data-up="${esc(doc)}" hidden>Upload</label>`}</span></div>`;
+  const c=!!db.checked[doc];
+  return `<label class="docrow ${c?'up':''}"><input type="checkbox" data-doc="${esc(doc)}" ${c?'checked':''}>
+    <span><b>${esc(doc)}</b><small>${c?'Ready':'Not ready yet'}</small></span></label>`;
 }
 const DOC_META={
-  'Passport (original)':['Passport','Scan of the photo page. Bring the original when asked.'],
-  'Current TRC':['TRC card','Front and back of your current card.'],
+  'Copy of your passport photo page':['Passport','A copy only. Keep your original passport until the TRC step.'],
+  'Passport (original)':['Passport','Global Mobility tells you when to hand it over.'],
+  'Current TRC':['TRC card','Your current card.'],
   'Passport photos':['ID badge','Recent photos. Size to be confirmed by Global Mobility.'],
   'Health check from an approved clinic':['Clipboard','Certificate from an approved clinic.'],
   'Confirmation of current residential address':['Envelope','Proof of where you live now.'],
   'Police check (only if requested)':['Stamp','Only if Global Mobility asks for it.'],
   'Required forms from Global Mobility':['Contract','Forms attached to the Global Mobility email.'],
   'Temporary residence registration with local police':['Stamp','Confirmation from your local police.'],
-  'Preferred flight dates and country of domicile':['Plane','Your dates and where you\'re flying to.'],
+  'Preferred flight dates':['Plane','When you would like to fly home.'],
   'Other supporting documents if requested':['Contract','Anything else Global Mobility asks for.'],
   'Dependant passports and TRCs':['Family','For each family member on your TRC.'],
   'Birth or marriage certificates, family book':['Family','For each dependant.'],
   'Passports and TRCs for approved direct dependants':['Family','For each family member flying with you.']};
 function docCard(doc){
-  const f=db.files[doc],[obj,info]=DOC_META[doc]||['Contract',''];
-  return `<article class="dcard ${f?'up':''}">${O(obj)}${f?'<span class="tick" aria-label="Uploaded">✓</span>':''}
+  const c=!!db.checked[doc],[obj,info]=DOC_META[doc]||['Contract',''];
+  return `<label class="dcard ${c?'up':''}">${O(obj)}${c?'<span class="tick" aria-hidden="true">✓</span>':''}
     <b>${esc(doc)}</b><span class="info">${esc(info)}</span>
-    <span class="stat">${f?(f.local?'Demo only · ':'Uploaded · ')+esc(f.name)+' · '+fmtSize(f.size):'Not uploaded yet'}</span>
-    <div class="acts">${f?`${f.id?`<a class="calbtn" href="/_blob/${esc(f.id)}" target="_blank" rel="noopener">View</a>`:''}<button class="calbtn" data-rm="${esc(doc)}">Remove</button>`
-      :`<label class="calbtn up-l"><input type="file" accept="${UP_OK.join(',')}" data-up="${esc(doc)}" hidden>Upload</label>`}</div></article>`;
+    <span class="dready"><input type="checkbox" data-doc="${esc(doc)}" ${c?'checked':''}><span>${c?'Ready':'Mark as ready'}</span></span></label>`;
 }
 function renderDocs(){
   const P=currentPlan(),own=P&&state.answers.role!=='manager';
-  const groups=own?[['What you need',P.docs]]:[['Renewal',RENEW_DOCS],['Leaving Vietnam',LEAVE_DOCS]];
-  const all=[...new Set(groups.flatMap(g=>g[1]))],n=all.filter(d=>db.files[d]).length;
-  const sub=db.sub,changed=sub&&Object.values(db.files).some(f=>f&&f.at>sub.at);
+  const groups=own?P.groups:[{title:'Work permit documents',list:WP_DOCS},{title:'TRC documents',list:[...TRC_DOCS,...FAM_DOCS]},{title:'Leaving Vietnam',list:LEAVE_DOCS}];
+  const hints={'Work permit documents':'Send these first. Keep your original passport for now.','TRC documents':'Global Mobility asks for these once your work permit is approved.'};
+  const all=allDocs(groups),n=all.filter(d=>db.checked[d]).length;
   app.innerHTML=`<section class="g"><div class="plan wide view">
     <span class="kicker">Documents</span>
     <h1 class="d">${own?'Your documents':'Documents'}</h1>
-    <div class="prog"><div class="bar"><i style="width:${all.length?Math.round(n/all.length*100):0}%"></i></div><span>${n} of ${all.length} uploaded${own?'':' · build your plan to see only what you need'}</span></div>
-    <div class="warn"><b>Prototype: sample files only</b><span>Don't upload a real passport, TRC or other ID.${acct.ready&&!acct.assets?' Uploads aren\'t available in this view, so files stay on this device as a demo.':''}</span></div>
-    ${groups.map(([t,ds])=>`${groups.length>1?`<h2 style="font-size:20px;margin-top:8px">${esc(t)}</h2>`:''}<div class="dgrid">${ds.map(docCard).join('')}</div>`).join('')}
-    <div class="submitrow">
-      <span class="subnote">${sub&&!changed?'Submitted '+fmt(new Date(sub.at))+'. Global Mobility will reply by email.':n?'Upload what you have, then submit. You can add more later.':'Upload at least one document to submit.'}</span>
-      <button class="btn lg" id="docSubmit" ${!n||(sub&&!changed)?'disabled':''}>${sub&&!changed?'Submitted ✓':sub?'Submit updates':'Submit'}</button>
-    </div>
-    <small class="muted">PDF, JPG, PNG or WebP, up to 20 MB each. Global Mobility can see what you upload.</small>
+    <div class="prog"><div class="bar"><i style="width:${all.length?Math.round(n/all.length*100):0}%"></i></div><span>${n} of ${all.length} ready${own?'':' · build your plan to see only what you need'}</span></div>
+    <div class="warn"><b>Tick each document when you have it ready</b><span>Send your documents the way the Global Mobility email asks. Your ticks are saved in this browser only.</span></div>
+    ${groups.map(g=>`<div class="dgroup"><h2>${esc(g.title)}</h2>${hints[g.title]?`<p class="hint">${esc(hints[g.title])}</p>`:''}<div class="dgrid">${g.list.map(docCard).join('')}</div></div>`).join('')}
   </div></section>`;
-  const sb=document.getElementById('docSubmit');
-  sb.onclick=()=>{db.sub={at:new Date().toISOString(),docs:all.filter(d=>db.files[d])};persist();toast('Submitted to Global Mobility.');renderDocs()};
 }
-document.addEventListener('change',async e=>{
-  const inp=e.target;if(!inp.matches||!inp.matches('input[data-up]'))return;
-  const doc=inp.dataset.up,f=inp.files&&inp.files[0];if(!f)return;
-  if(!UP_OK.includes(f.type)){toast(UPERR.unsupported_type);inp.value='';return}
-  if(f.size>20*1024*1024){toast(UPERR.too_large);inp.value='';return}
-  const lab=inp.closest('label');if(lab)lab.lastChild.textContent='Uploading…';
-  const rec={name:f.name,size:f.size,at:new Date().toISOString()};
-  if(acct.assets){try{rec.id=(await acct.assets.upload(f,{type:f.type})).id}catch(err){toast(UPERR[err&&err.code]||UPERR._);rerender();return}}
-  else rec.local=true;
-  db.files[doc]=rec;persist();toast(rec.local?'Saved on this device as a demo.':'Uploaded. Global Mobility can see it now.');rerender();
-});
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('[data-rm]');if(!b)return;
-  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap again to remove';return}
-  const doc=b.dataset.rm,f=db.files[doc];b.disabled=true;
-  if(f&&f.id&&acct.assets){try{await acct.assets.delete(f.id)}catch(err){}}
-  delete db.files[doc];persist();rerender();
+document.addEventListener('change',e=>{
+  const c=e.target;if(!c.matches||!c.matches('input[data-doc]'))return;
+  const doc=c.dataset.doc;db.checked[doc]=c.checked;persist();rerender();
+  const again=app.querySelector(`input[data-doc="${CSS.escape(doc)}"]`);if(again)again.focus();
 });
 
-/* ---------- Assistant: demo answers; a live AI service plugs in here ---------- */
-const CHAT={turns:[],busy:false,ctl:null,sample:null};
-const CHAT_DEMO={
-  'When does my renewal start?':'About 3 months before your TRC expires, Global Mobility emails you instructions. (Sample timing, to be confirmed.)',
-  'Can I travel during my TRC renewal?':'No. While your passport is with Immigration you can\'t travel in Vietnam or abroad. Tell Global Mobility about any trips before your renewal starts.',
-  'What documents do I need?':'For renewal: passport, current TRC, photos, a health check from an approved clinic and proof of address. Dependants need their own documents too.',
-  'Am I eligible for a flight home?':'Yes, if you\'re on a fixed-term contract, with at least 12 months of service if you resign. Global Mobility books a one-way economy flight to your country of domicile.'};
-const CHAT_SUG=['When does my renewal start?','Can I travel during my TRC renewal?','What documents do I need?','Am I eligible for a flight home?'];
-const CHAT_ERR={rate_limited:'Too many questions right now. Try again in a minute.',refused:'I can\'t help with that one. Ask about work permits, TRCs or leaving Vietnam.',session_expired:'Please sign in again, then ask.',_:'Something went wrong. Try again.'};
-function kb(){
-  const L=LEAD,out=[];
-  out.push('ABOUT: RMIT University Vietnam\'s Global Mobility team supports international staff with work permits, Temporary Residence Cards (TRC), exit visas and repatriation flights.');
-  out.push(`RENEWAL (sample timings, not yet confirmed): Global Mobility emails instructions about ${L.renewEmail} days before the TRC expires. Staff must tell Global Mobility about any travel plans before the renewal starts. Documents are due about ${L.docsDue} days before expiry: ${RENEW_DOCS.join(', ')}. Dependants also need their passports and TRCs plus birth or marriage certificates or a family book. The work permit is renewed first; Global Mobility prepares and submits it. Then Global Mobility asks for TRC documents, applies online and submits in person at the Immigration Office. The passport is held by Immigration from about ${L.trcOnline} to ${L.trcDone} days before expiry: no domestic or international travel then. Global Mobility notifies staff when the passport, work permit and TRC are ready to collect. Timely documents mean a timely renewal; late documents cause delays and compliance problems.`);
-  out.push(`DEPARTURE AND REPATRIATION: Eligible staff (fixed-term contract; at least 12 months of service if resigning) get instructions from Global Mobility by email about ${L.leaveEmail} days before their last working day. Documents: ${LEAVE_DOCS.join(', ')}. Global Mobility books a one-way economy flight to the country of domicile for the staff member and approved direct dependants; it must be booked by Global Mobility through RMIT's travel vendor or it is not reimbursed. Global Mobility prepares and submits the exit visa; processing typically takes around 7-10 working days (to be confirmed). During that time the passport is with the authorities: no domestic or international travel. The passport comes back with the exit visa, then the person flies out.`);
-  out.push('FAQ: '+FAQ.map(([q,a])=>'Q: '+q+' A: '+a).join(' '));
-  out.push('CONTACT: The Global Mobility email address is not confirmed in this prototype. Tell people to contact the Global Mobility team.');
-  const P=currentPlan();
-  if(P)out.push(`THIS PERSON'S PLAN (${P.title}; today is ${fmt(now())}): `+P.steps.map((st,i)=>`${i+1}. ${st.t}${st.at?' ('+fmt(st.at)+(st.end?' to '+fmt(st.end):'')+')':''}, status: ${LABEL[statusOf(P,st,i)]}`).join('; ')
-    +'. Documents uploaded: '+(Object.entries(db.files).filter(([,v])=>v).map(([k])=>k).join(', ')||'none')+'.');
-  return out.join('\n\n');
-}
-const chatRules=()=>`You are the assistant on RMIT Vietnam Global Mobility's website. Answer questions from international staff using ONLY the information below.
-- Keep answers short: 1-4 sentences, or a short list. Plain, friendly language, no legal jargon.
-- If the answer isn't in the information, say you don't know and suggest contacting the Global Mobility team. Never invent rules, dates, fees or contacts.
-- The timings are samples not yet confirmed: call dates estimates, and say the Global Mobility email is the official timeline.
-- If the person has a plan below, use their own dates.
-- Reply in the language the person writes in.
-- Plain text only: no markdown headings, tables or bold.
-
-INFORMATION:
-${kb()}`;
+/* ---------- Ask Global Mobility: questions answered from the FAQ, no AI ---------- */
+const CHAT={turns:[]};
 function drawChat(){
   const log=document.getElementById('chatLog'),sug=document.getElementById('chatSug');
-  log.innerHTML=CHAT.turns.length?'':'<p class="chat-intro">Ask anything about work permits, TRCs or leaving Vietnam.'+(currentPlan()?' I can see your plan, so I can use your dates.':'')+'</p>';
-  CHAT.turns.forEach(t=>{const b=document.createElement('div');b.className='msg '+(t.role==='user'?'user':'ai')+(t.err?' err':'');b.textContent=t.content;log.append(b)});
-  sug.innerHTML=CHAT.turns.length?'':CHAT_SUG.map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');
-  sug.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>chatSend(b.dataset.q));
+  log.innerHTML=CHAT.turns.length?'':'<p class="chat-intro">Pick a question to see the answer.</p>';
+  CHAT.turns.forEach(t=>{const b=document.createElement('div');b.className='msg '+(t.role==='user'?'user':'ai');b.textContent=t.content;log.append(b)});
+  const asked=new Set(CHAT.turns.filter(t=>t.role==='user').map(t=>t.content));
+  sug.innerHTML=FAQ.map(([q],i)=>asked.has(q)?'':`<button type="button" data-q="${i}">${esc(q)}</button>`).join('');
+  sug.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>chatAsk(+b.dataset.q));
   log.scrollTop=log.scrollHeight;
 }
-function chatBtn(){const b=document.getElementById('chatSend');b.textContent=CHAT.busy?'Stop':'Send';b.type=CHAT.busy?'button':'submit'}
-async function chatSend(q){
-  q=String(q||'').trim();if(!q||CHAT.busy)return;
-  document.getElementById('chatIn').value='';
-  CHAT.turns.push({role:'user',content:q});drawChat();
-  const log=document.getElementById('chatLog'),bubble=document.createElement('div');
-  bubble.className='msg ai';bubble.textContent='Thinking…';log.append(bubble);log.scrollTop=log.scrollHeight;
-  CHAT.busy=true;CHAT.ctl=new AbortController();chatBtn();
-  if(!CHAT.sample){await new Promise(r=>setTimeout(r,700));
-    CHAT.turns.push({role:'assistant',content:CHAT_DEMO[q]||'Prototype: the AI assistant will answer here, using this guide and your own plan.'});
-    CHAT.busy=false;chatBtn();drawChat();return}
-  const recent=CHAT.turns.filter(t=>!t.err).slice(-12);while(recent.length&&recent[0].role!=='user')recent.shift();
-  try{
-    const {text}=await CHAT.sample([{role:'user',content:chatRules()},...recent.map(({role,content})=>({role,content}))],
-      {cache:false,modelTier:'quick',signal:CHAT.ctl.signal,onText:({text})=>{bubble.textContent=text;log.scrollTop=log.scrollHeight}});
-    CHAT.turns.push({role:'assistant',content:text});
-  }catch(e){
-    const c=e&&e.code;
-    if(c==='cancelled'){if(e.text)CHAT.turns.push({role:'assistant',content:e.text})}
-    else if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c)){
-      CHAT.turns.push({role:'assistant',err:1,content:'The assistant isn\'t available for your account. The FAQ has the most common answers.'});
-      CHAT.sample=null;document.getElementById('chatIn').disabled=true}
-    else CHAT.turns.push({role:'assistant',err:1,content:(e&&e.text?e.text+'\n\n':'')+(CHAT_ERR[c]||CHAT_ERR._)});
-  }finally{CHAT.busy=false;chatBtn();drawChat()}
-}
-function chatOpen(){document.getElementById('chat').hidden=false;document.getElementById('chatFab').hidden=true;drawChat();document.getElementById('chatIn').focus()}
+function chatAsk(i){const [q,a]=FAQ[i];CHAT.turns.push({role:'user',content:q},{role:'ai',content:a});drawChat()}
+function chatOpen(){document.getElementById('chat').hidden=false;document.getElementById('chatFab').hidden=true;drawChat();document.getElementById('chatX').focus()}
 function chatClose(){document.getElementById('chat').hidden=true;document.getElementById('chatFab').hidden=false}
-async function chatInit(){
-  CHAT.sample=null;
+function chatInit(){
   document.getElementById('chatFab').hidden=false;
   document.getElementById('chatFab').onclick=chatOpen;
   document.addEventListener('click',e=>{if(e.target.closest('[data-chat]'))chatOpen()});
   document.getElementById('chatX').onclick=chatClose;
-  document.getElementById('chatForm').onsubmit=e=>{e.preventDefault();chatSend(document.getElementById('chatIn').value)};
-  document.getElementById('chatSend').onclick=e=>{if(CHAT.busy){e.preventDefault();CHAT.ctl&&CHAT.ctl.abort()}};
+  document.getElementById('chatMail').href=mailto();
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('chat').hidden)chatClose()});
 }
 
@@ -1349,7 +1302,7 @@ async function drawGM(){
     const body=d.data()||{};let x={};try{x=JSON.parse(body.state||'{}')}catch(e){}
     const P=planFor(x.answers),g=body.gm||null;
     if(!P)return{id:d.id,P:null,g,over:0};
-    const S=P.steps.map((st,i)=>statusOf(P,st,i,x.done||{},x.files||{})),ci=S.findIndex(v=>v!=='done');
+    const S=P.steps.map((st,i)=>statusOf(P,st,i,x.done||{},x.checked||{})),ci=S.findIndex(v=>v!=='done');
     return{id:d.id,P,g,S,ci,files:Object.entries(x.files||{}).filter(([,v])=>v),over:S.filter(v=>v==='overdue').length,nt:P.steps.some((st,i)=>st.kind==='notravel'&&S[i]==='now'),
       type:x.answers.role==='manager'?'Manager':x.answers.need==='leave'?'Departure':'Renewal'};
   }).sort((a,b)=>b.over-a.over);
@@ -1391,16 +1344,15 @@ function renderSubnav(h){
   const sn=document.getElementById('subnav'),on=h==='plan'||h==='documents'||h==='account';
   document.body.classList.toggle('hub',on);
   sn.hidden=!on;if(!on)return;
-  const cur=x=>location.hash===x?'aria-current="page"':'',m=acct.me,n=currentPlan()?unread():0;
+  const cur=x=>location.hash===x?'aria-current="page"':'',n=currentPlan()?unread():0;
   sn.innerHTML=`<a class="hb-brand" href="#">Global Mobility</a><span class="hb-sub">My account</span>
     <a class="hb-link" href="#plan" id="hbPlan" ${cur('#plan')}>${HB_IC.plan}<span>${userRole()==='staff'?'My plan':'My team'}</span></a>
     ${userRole()==='staff'?`<a class="hb-link" href="#documents" ${cur('#documents')}>${HB_IC.docs}<span>Documents</span></a>`:''}
     <button class="hb-link" id="hbUpd">${HB_IC.bell}<span>Updates</span>${n?`<em>${n}</em>`:''}</button>
-    <a class="hb-link" href="#account" ${cur('#account')}>${HB_IC.user}<span>Profile<span class="lbl-long"> &amp; settings</span></span></a>
-    <div class="hb-foot">${m&&m.id?'<div class="hb-me"><img alt="" id="hbAv"><span id="hbNm"></span></div>':''}<a class="hb-link" href="#" aria-label="Back to website">${HB_IC.back}<span>Back to website</span></a></div>`;
+    <a class="hb-link" href="#account" ${cur('#account')}>${HB_IC.user}<span>Settings</span></a>
+    <div class="hb-foot"><a class="hb-link" href="#" aria-label="Back to website">${HB_IC.back}<span>Back to website</span></a></div>`;
   document.getElementById('hbPlan').onclick=myPlanClick;
   document.getElementById('hbUpd').onclick=openDrawer;
-  if(m&&m.id){document.getElementById('hbAv').src=m.avatarUrl;document.getElementById('hbNm').textContent=m.name||'You'}
 }
 function route(){
   const h=location.hash.slice(1);

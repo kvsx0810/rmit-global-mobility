@@ -8,13 +8,15 @@ A concept website for international staff at RMIT University Vietnam. It explain
 
 - **Home:** full-width banner with key visuals, links to the Renewal and Departure guides, and the no-travel rule.
 - **Personal plan:** a short set of questions builds a step-by-step timeline with dates, documents and the no-travel window.
-- **My account hub:** My plan, Documents (upload and submit), Updates (reminders), Profile & settings.
-- **Calendar:** add any step to Outlook or Google Calendar.
-- **Assistant:** chat panel with sample answers.
+- **My account hub:** My plan, Documents (a checklist staff tick when each document is ready), Updates (reminders), Settings.
+- **Documents:** work permit and TRC documents are listed separately. Nothing is uploaded.
+- **Calendar:** a one-hour reminder (08:30 Vietnam time) for three steps: the Global Mobility email, sending work permit documents and sending TRC documents. Dates are shown as "By", the latest day to finish each step.
+- **Ask Global Mobility:** a chat panel that answers from the FAQ (no AI), with a link to email Global Mobility.
 
 ## Prototype notes
 
 - All timings are **sample values** until Global Mobility confirms the real ones.
-- Plans, ticks and uploads are kept **in the browser only**. Nothing is sent anywhere.
+- Plans and ticks are kept **in the browser only**. Nothing is sent anywhere.
+- Still to fill in from Global Mobility: the document lists (`WP_DOCS`, `TRC_DOCS`, `LEAVE_DOCS`), the lead times (`LEAD`), the policy links (`POLICY_URL`, `FAQ_PDF_URL`) and the team email (`GM_EMAIL`), all in `index.html`.
 - Contact details, the RMIT logo and the Museo font are placeholders.
-- The live version would add RMIT single sign-on, secure document storage on RMIT systems, email/Teams reminders and a Global Mobility admin view.
+- There is no sign-in and no document upload, by Global Mobility's request.
