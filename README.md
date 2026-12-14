@@ -17,6 +17,6 @@ A concept website for international staff at RMIT University Vietnam. It explain
 
 - All timings are **sample values** until Global Mobility confirms the real ones.
 - Plans and ticks are kept **in the browser only**. Nothing is sent anywhere.
-- Still to fill in from Global Mobility: the document lists (`WP_DOCS`, `TRC_DOCS`, `LEAVE_DOCS`), the lead times (`LEAD`), the policy links (`POLICY_URL`, `FAQ_PDF_URL`) and the team email (`GM_EMAIL`), all in `index.html`.
-- Contact details, the RMIT logo and the Museo font are placeholders.
+- Work permit and TRC document lists follow Global Mobility's clarification (Dec 2026). Still to fill in: the departure list (`LEAVE_DOCS`), the lead times (`LEAD`), the policy links (`POLICY_URL`, `FAQ_PDF_URL`) and the team email (`GM_EMAIL`), all in `index.html`.
+- Document icons in `img/icons/` are by the team's 2D artist. Contact details, the RMIT logo and the Museo font are placeholders.
 - There is no sign-in and no document upload, by Global Mobility's request.

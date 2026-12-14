@@ -79,6 +79,9 @@ nav.top .right{margin-left:auto;display:flex;align-items:center;gap:18px;font-si
 /* 3D placeholder: stands in for a pre-rendered PNG/WebM */
 .obj{position:relative;display:grid;place-items:center}
 .obj svg{width:72%;max-width:300px;height:auto;max-height:92%;display:block}
+.obj .oimg{width:64%;max-width:260px;height:auto;max-height:84%;object-fit:contain;display:block}
+.welcome .obj .oimg{width:100%;max-width:none}
+.ehead .obj .oimg{width:70%}
 .il-p{fill:var(--il-paper)}.il-n{fill:var(--il-navy)}.il-r{fill:var(--il-red)}.il-s{fill:var(--il-sky)}.il-y{fill:var(--il-sun)}.il-sh{fill:var(--il-shadow)}
 .il-ln{fill:none;stroke:var(--il-navy);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 .il-lr{fill:none;stroke:var(--il-red);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
@@ -685,7 +688,9 @@ const ILL={
 const ill=name=>name.startsWith('Hero')
   ?`<svg viewBox="0 0 480 240" role="img" aria-label="Passport, calendar and plane"><g transform="translate(10 40) scale(.95)">${CAL}</g><g transform="translate(140 -6) scale(1.25)">${PASS}</g><g transform="translate(290 20) scale(.95)">${PLANE}</g></svg>`
   :`<svg viewBox="0 0 200 200" role="img" aria-label="${esc(name)}">${ILL[name]||ILL['Envelope']}</svg>`;
-const O=(name,cls='')=>`<div class="obj ${cls}">${ill(name)}</div>`;
+// Icons drawn by the team's 2D artist. Names without one fall back to the SVG set above.
+const ICON_IMG={'Passport':'passport','TRC card':'trc','ID badge':'photo','Photo':'photo','Address':'address','Police':'police','Family':'family','Health':'health'};
+const O=(name,cls='')=>`<div class="obj ${cls}">${ICON_IMG[name]?`<img class="oimg" src="img/icons/${ICON_IMG[name]}.png" alt="" loading="lazy">`:ill(name)}</div>`;
 
 // Sample lead times (days). Replace with Global Mobility's real numbers.
 const LEAD={renewEmail:90,docsDue:76,wpSubmit:72,wpDone:45,trcDocs:42,trcOnline:40,trcDone:21,
@@ -762,11 +767,12 @@ function renderQuiz(){
     state.i++;renderQuiz();window.scrollTo(0,0)};
 }
 
-/* ---------- Document lists (provisional: replace with Global Mobility's lists) ---------- */
-// The work permit step must not ask for the original passport: it is only handed over for the TRC.
-const WP_DOCS=['Copy of your passport photo page','Passport photos','Health check from an approved clinic','Police check (only if requested)'];
-const TRC_DOCS=['Passport (original)','Current TRC','Confirmation of current residential address'];
-const FAM_DOCS=['Dependant passports and TRCs','Birth or marriage certificates, family book'];
+/* ---------- Document lists (from Global Mobility's clarification, Dec 2026) ---------- */
+// Work permit first, TRC second. The original passport is only handed over for the TRC.
+// Health checks, police checks and other documents are asked for case by case by Global Mobility.
+const WP_DOCS=['Colour scan of all passport pages','Digital passport photo','Marriage certificate (only for a work permit exemption)'];
+const TRC_DOCS=['Passport (original)','Current TRC or visa','Proof of your current address in Ho Chi Minh City'];
+const FAM_DOCS=['Spouse: marriage certificate','Children: birth certificate'];
 const LEAVE_DOCS=['Passport (original)','Current TRC','Required forms from Global Mobility','Temporary residence registration with local police','Preferred flight dates','Other supporting documents if requested'];
 const groupDocs=(P,k)=>{const g=P.groups.find(x=>x.key===k);return g?g.list:[]};
 const allDocs=groups=>[...new Set(groups.flatMap(g=>g.list))];
@@ -1093,8 +1099,10 @@ function policyLinks(){
 const FAQ=[
   ['When does my renewal start?','About three months before your TRC expires. Global Mobility emails you with instructions. (Sample timing: to be confirmed.)'],
   ['Can I travel while my TRC is being renewed?','No. Your passport is held by Immigration during the application. Tell Global Mobility about any plans before the renewal starts.'],
-  ['What documents do I need for the work permit?','A copy of your passport photo page, photos, a health check from an approved clinic, and a police check if requested. You keep your original passport until the TRC step. (List to be confirmed by Global Mobility.)'],
-  ['What documents do I need for the TRC?','Your original passport, current TRC and proof of your current address. Family members need their passports and TRCs, and birth or marriage certificates or a family book. (List to be confirmed by Global Mobility.)'],
+  ['What documents do I need for the work permit?','Only two: a full-colour scan of all your passport pages, and a digital passport photo (4 × 6 cm, white background, no hat or glasses). If you are married to a Vietnamese citizen and applying for a work permit exemption, you only need a certified copy of your marriage certificate. Keep your original passport until the TRC step.'],
+  ['What documents do I need for the TRC?','Your original passport, your current TRC or visa, and proof of your current address in Ho Chi Minh City. Global Mobility asks for these once your work permit is renewed. Family members on a dependant TRC need a marriage certificate (spouse) or birth certificate (children).'],
+  ['What counts as proof of my address?','One of these: a Pink Book, a stamped residence confirmation, or an online residence confirmation. For the online one, your landlord registers your stay on the Ministry of Public Security portal (tbltkbtt.bocongan.gov.vn) and prints the form. No red stamp is needed, but the form must show a date under "Ngày xác nhận", which means the local police approved it.'],
+  ['Do I need a health check or police check?','Not usually at the start. Global Mobility tells you directly if your case needs extra documents.'],
   ['How long does government processing take?','It varies. Exit visas typically take around 7–10 working days. Renewal timelines in this planner are samples until Global Mobility confirms them.'],
   ['What if I miss a deadline?','Contact Global Mobility straight away. Late documents can delay your renewal and affect your right to work.'],
   ['Who is eligible for a repatriation flight?','Staff who have completed at least 12 months of their contract. If you resign before 12 months, you are not eligible. If RMIT ends your contract, including at probation, you are still eligible.'],
@@ -1221,15 +1229,17 @@ function docRow(doc){
     <span><b>${esc(doc)}</b><small>${c?'Ready':'Not ready yet'}</small></span></label>`;
 }
 const DOC_META={
-  'Copy of your passport photo page':['Passport','A copy only. Keep your original passport until the TRC step.'],
-  'Passport (original)':['Passport','Global Mobility tells you when to hand it over.'],
+  'Colour scan of all passport pages':['Passport','A full-colour scan of every page. Keep your original passport until the TRC step.'],
+  'Digital passport photo':['Photo','4 × 6 cm, white background, facing forward, no hat or glasses, face and ears visible.'],
+  'Marriage certificate (only for a work permit exemption)':['Family','Certified copy. Only if you are married to a Vietnamese citizen and applying for a work permit exemption.'],
+  'Passport (original)':['Passport','Global Mobility tells you when to hand it over. No travel while it is with Immigration.'],
+  'Current TRC or visa':['TRC card','Your current card or visa.'],
   'Current TRC':['TRC card','Your current card.'],
-  'Passport photos':['ID badge','Recent photos. Size to be confirmed by Global Mobility.'],
-  'Health check from an approved clinic':['Clipboard','Certificate from an approved clinic.'],
-  'Confirmation of current residential address':['Envelope','Proof of where you live now.'],
-  'Police check (only if requested)':['Stamp','Only if Global Mobility asks for it.'],
+  'Proof of your current address in Ho Chi Minh City':['Address','One of: Pink Book, stamped residence confirmation, or online residence confirmation printed by your landlord. The online form must show a date under "Ngày xác nhận".'],
+  'Spouse: marriage certificate':['Family','For a spouse on a dependant TRC or visa.'],
+  'Children: birth certificate':['Family','For each child on a dependant TRC or visa.'],
   'Required forms from Global Mobility':['Contract','Forms attached to the Global Mobility email.'],
-  'Temporary residence registration with local police':['Stamp','Confirmation from your local police.'],
+  'Temporary residence registration with local police':['Police','Confirmation from your local police.'],
   'Preferred flight dates':['Plane','When you would like to fly home.'],
   'Other supporting documents if requested':['Contract','Anything else Global Mobility asks for.'],
   'Dependant passports and TRCs':['Family','For each family member on your TRC.'],
