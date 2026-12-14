@@ -646,7 +646,7 @@ body.personal .calall{border-color:#e60028}
 
 <footer class="g">
   <div class="wrap base">
-    <span class="small muted">Prototype. Dates use sample lead times until Global Mobility confirms them. Your email from Global Mobility is the official timeline.</span>
+    <span class="small muted">Dates are a guide based on typical processing times. Your email from Global Mobility gives your exact deadlines.</span>
   </div>
 </footer>
 <button class="fab" id="chatFab" hidden aria-label="Ask a question"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Ask</span></button>
@@ -654,7 +654,7 @@ body.personal .calall{border-color:#e60028}
   <header><div><b>Ask Global Mobility</b><small>Answers from RMIT's FAQ. Your email from Global Mobility is the official guide.</small></div><button class="ul" id="chatX">Close</button></header>
   <div class="chatlog" id="chatLog" aria-live="polite"></div>
   <div class="chips" id="chatSug"></div>
-  <div class="chatfoot"><span>Can't find your question?</span><a class="btn sm" id="chatMail">Email Global Mobility</a></div>
+  <div class="chatfoot"><span>Can't find your question?</span><a class="btn sm" id="chatMail" target="_blank" rel="noopener">Contact Global Mobility</a></div>
 </aside>
 
 <script>
@@ -692,9 +692,10 @@ const ill=name=>name.startsWith('Hero')
 const ICON_IMG={'Passport':'passport','TRC card':'trc','ID badge':'photo','Photo':'photo','Address':'address','Police':'police','Family':'family','Health':'health'};
 const O=(name,cls='')=>`<div class="obj ${cls}">${ICON_IMG[name]?`<img class="oimg" src="img/icons/${ICON_IMG[name]}.png" alt="" loading="lazy">`:ill(name)}</div>`;
 
-// Sample lead times (days). Replace with Global Mobility's real numbers.
+// Typical lead times in days (renewal: before TRC expiry; departure: around the last working day).
+// Global Mobility's email to each person gives the exact dates.
 const LEAD={renewEmail:90,docsDue:76,wpSubmit:72,wpDone:45,trcDocs:42,trcOnline:40,trcDone:21,
-            leaveEmail:60,leaveDocs:50,flight:45,exitStart:7,exitDone:3,fly:5};
+            leaveEmail:60,leaveDocs:45,flight:30,exitStart:10,exitDone:3,fly:10};
 const state={i:0,answers:{}};
 
 const ICONS={
@@ -807,13 +808,14 @@ function leavePlan(a){
     facts:[['Last day',short(L)],['Documents due',short(d(-LEAD.leaveDocs))],['No-travel window',short(d(-LEAD.exitStart))+'–'+short(d(LEAD.exitDone)),1],['Fly out',short(d(LEAD.fly))]],
     warns:[!eligible?['You may not be eligible for a repatriation flight','Global Mobility still handles your exit visa.']:null].filter(Boolean),
     steps:[
+      {at:d(-LEAD.leaveEmail-7),who:'you',obj:'Contract',act:1,t:'Request your repatriation support',p:'Submit a ticket through Service Connect / People Support right after you resign in Workday, or once your manager confirms your contract will not be renewed.',why:'This starts your flight booking and exit visa. For urgent help, contact Global Mobility directly.'},
       {at:d(-LEAD.leaveEmail),who:'gm',obj:'Envelope',cal:1,t:'You get an email from Global Mobility',p:'It covers your documents, your flight home and the exit visa.',why:'The flight home is for staff who have completed at least 12 months of their contract, or whose contract RMIT ends.'},
       {at:d(-LEAD.leaveDocs),who:'you',obj:'Clipboard',docs:'leave',act:1,cal:1,t:'Send your documents',p:'Send them the way the Global Mobility email asks. Tick each one here when you have it ready.',why:'Your flight and exit visa both depend on these. Late documents push back your departure.'},
       eligible?{at:d(-LEAD.flight),who:'gm',obj:'Plane',t:'Your flight is booked for you',p:'One-way economy to your home country'+(fam?', for you and your direct dependants.':'.'),why:'It must be booked by Global Mobility through RMIT\'s travel management company. Flights you book yourself are not reimbursed.'}:null,
-      {at:d(-LEAD.exitStart),end:d(LEAD.exitDone),who:'gm',obj:'Passport',kind:'notravel',t:'No travel',p:'Global Mobility submits your exit visa. Your passport stays with the authorities.',why:'Processing typically takes around 7–10 working days (sample, to confirm). No trips in Vietnam or abroad until it\'s back.'},
+      {at:d(-LEAD.exitStart),end:d(LEAD.exitDone),who:'gm',obj:'Passport',kind:'notravel',t:'No travel',p:'Global Mobility submits your exit visa. Your passport stays with the authorities.',why:'Processing usually takes around 5–7 working days. No trips in Vietnam or abroad until it\'s back.'},
       {at:L,exact:1,who:'you',obj:'Door',t:'Your last working day',p:'Return your staff card and equipment as your manager advises.',why:'Your exit visa and flight are timed around this date.'},
       {at:d(LEAD.exitDone),who:'gm',obj:'Stamp',t:'Your passport comes back',p:'It has your exit visa inside. Global Mobility confirms your travel arrangements.',why:'You are now cleared to leave Vietnam.'},
-      {at:d(LEAD.fly),who:'you',obj:'Plane',t:'Fly home',p:'You\'re ready to depart Vietnam.',why:'Thank you for your contribution to RMIT Vietnam.'}
+      {at:d(LEAD.fly),who:'you',obj:'Plane',t:'Fly home',p:'You\'re ready to depart Vietnam.',why:'Your flight must leave before your exit visa expires, no later than 15 days after your last working day.'}
     ].filter(Boolean)};
 }
 function managerPlan(a){
@@ -1002,7 +1004,7 @@ function renderPlan(){
       ${P.closing?`<p style="margin:0;font-size:18px;color:var(--muted)">${esc(P.closing[1])}</p>`:''}
       ${P.groups.map(g=>`<div class="stage"><h2>${esc(g.title)}</h2><div class="docs">${g.list.map(docRow).join('')}</div></div>`).join('')}
       <a class="ul" href="#documents" style="justify-self:start">Open documents page</a>
-      <div class="contact"><span class="small" style="opacity:.8">Questions?</span><b>Email Global Mobility</b><code>[GM email — to confirm]</code></div>
+      <div class="contact"><span class="small" style="opacity:.8">Questions?</span><b>Contact Global Mobility</b><a class="ul" href="${esc(mailto())}" target="_blank" rel="noopener">Service Connect / People Support</a></div>
       <div class="navrow"><button class="btn back" data-s="0">← Overview</button><button class="ul" id="restart">Start a new plan</button></div>`;
   }
   app.innerHTML=`<section class="g"><div class="plan view">${dots}${body}</div></section>`;
@@ -1064,7 +1066,7 @@ function renderHome(){
       <div class="pills"><a href="#renewal">Renewal</a><a href="#departure">Leaving Vietnam</a><a href="#documents">My documents</a><a href="#faq">FAQ</a></div>
     </div>
     <a class="ruleline" href="#faq"><span>No travel while your passport is with Immigration</span><span>Why →</span></a>
-    <div class="homefoot"><span>Email Global Mobility: <b>[GM email — to confirm]</b></span></div>
+    <div class="homefoot"><span>Questions? Contact Global Mobility through <a class="ul" href="${esc(mailto())}" target="_blank" rel="noopener">Service Connect / People Support</a></span></div>
   </div></section></div>`;
   const show=i=>{const c=(i+SL.length)%SL.length;state.slide=c;
     app.querySelectorAll('.hslide').forEach((el,k)=>el.classList.toggle('on',k===c));
@@ -1088,12 +1090,15 @@ const HUB={
     ['No travel until you leave','No domestic or international trips while your exit visa is processed.']]},
 };
 // Policy documents. Set these once Global Mobility confirms where staff should open them.
-const POLICY_URL='',FAQ_PDF_URL='';
-// Global Mobility's email address, to confirm. Empty opens a blank email with the subject filled in.
+const POLICY_URL='https://www.rmit.edu.vn/vnstaff/service-connect/benefits-salary',
+      FAQ_PDF_URL='https://www.rmit.edu.vn/vnstaff/service-connect/benefits-salary/benefits/faqs-relocation-repatriation-asistance';
+// Staff contact Global Mobility through Service Connect / People Support (RMIT's FAQ, Q8).
+// Set GM_EMAIL to switch the buttons to a plain email instead.
 const GM_EMAIL='';
-const mailto=()=>'mailto:'+GM_EMAIL+'?subject='+encodeURIComponent('Question about my work permit, TRC or departure');
+const SERVICE_CONNECT_URL='https://www.rmit.edu.vn/vnstaff/service-connect';
+const mailto=()=>GM_EMAIL?'mailto:'+GM_EMAIL+'?subject='+encodeURIComponent('Question about my work permit, TRC or departure'):SERVICE_CONNECT_URL;
 function policyLinks(){
-  return `<div class="clinks">${POLICY_URL?`<a href="${esc(POLICY_URL)}" target="_blank" rel="noopener">Relocation assistance policy</a>`:'<span class="note-s">Policy link: to be added</span>'}${FAQ_PDF_URL?`<a href="${esc(FAQ_PDF_URL)}" target="_blank" rel="noopener">Official FAQ</a>`:''}<a href="#faq">FAQ</a></div>`;
+  return `<div class="clinks">${POLICY_URL?`<a href="${esc(POLICY_URL)}" target="_blank" rel="noopener">Benefits and relocation guidelines</a>`:'<span class="note-s">Policy link: to be added</span>'}${FAQ_PDF_URL?`<a href="${esc(FAQ_PDF_URL)}" target="_blank" rel="noopener">Official FAQ</a>`:''}<a href="#faq">FAQ</a></div>`;
 }
 // Renewal answers are from the brief; repatriation answers are from RMIT's "FAQs for Relocation and Repatriation Assistance".
 const FAQ=[
@@ -1103,7 +1108,7 @@ const FAQ=[
   ['What documents do I need for the TRC?','Your original passport, your current TRC or visa, and proof of your current address in Ho Chi Minh City. Global Mobility asks for these once your work permit is renewed. Family members on a dependant TRC need a marriage certificate (spouse) or birth certificate (children).'],
   ['What counts as proof of my address?','One of these: a Pink Book, a stamped residence confirmation, or an online residence confirmation. For the online one, your landlord registers your stay on the Ministry of Public Security portal (tbltkbtt.bocongan.gov.vn) and prints the form. No red stamp is needed, but the form must show a date under "Ngày xác nhận", which means the local police approved it.'],
   ['Do I need a health check or police check?','Not usually at the start. Global Mobility tells you directly if your case needs extra documents.'],
-  ['How long does government processing take?','It varies. Exit visas typically take around 7–10 working days. Renewal timelines in this planner are samples until Global Mobility confirms them.'],
+  ['How long does government processing take?','It varies by case. The whole work permit and TRC renewal usually takes 2–3 months, which is why Global Mobility starts about three months before your TRC expires. An exit visa usually takes around 5–7 working days.'],
   ['What if I miss a deadline?','Contact Global Mobility straight away. Late documents can delay your renewal and affect your right to work.'],
   ['Who is eligible for a repatriation flight?','Staff who have completed at least 12 months of their contract. If you resign before 12 months, you are not eligible. If RMIT ends your contract, including at probation, you are still eligible.'],
   ['How do I apply for the repatriation flight?','Submit a ticket through Service Connect / People Support right after you resign in Workday, or once your line manager confirms your contract won\'t be renewed. For urgent help, contact Global Mobility directly.'],
@@ -1123,7 +1128,7 @@ function renderHub(key){
       <div style="height:48px"></div></div></section>
       <section class="g"><div class="wrap">
         <div class="faq">${FAQ.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
-        <div class="panel center"><h2 class="d">Didn't find your answer?</h2><p class="sub">Contact the Global Mobility team directly.</p><div class="ctas"><a class="btn" href="${esc(mailto())}">Email Global Mobility</a></div><div class="homefoot" style="justify-content:center"><span>Email: <b>[to confirm]</b></span><span>Phone: <b>[to confirm]</b></span><span>Office: <b>Saigon South · Hanoi, hours to confirm</b></span></div></div>
+        <div class="panel center"><h2 class="d">Didn't find your answer?</h2><p class="sub">Contact the Global Mobility team directly.</p><div class="ctas"><a class="btn" href="${esc(mailto())}" target="_blank" rel="noopener">Contact Global Mobility</a></div><div class="homefoot" style="justify-content:center"><span>Raise a ticket in <b>Service Connect / People Support</b></span><span>Campuses: <b>Saigon South · Hanoi</b></span></div></div>
       </div></section></div>`;
   }else{
     const h=HUB[key];

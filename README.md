@@ -15,8 +15,8 @@ A concept website for international staff at RMIT University Vietnam. It explain
 
 ## Prototype notes
 
-- All timings are **sample values** until Global Mobility confirms the real ones.
+- Timings are **typical values** (renewal starts about 90 days before TRC expiry; the flight home is within 15 days of the last working day, per RMIT's FAQ). Each person's Global Mobility email gives their exact dates.
 - Plans and ticks are kept **in the browser only**. Nothing is sent anywhere.
-- Work permit and TRC document lists follow Global Mobility's clarification (Dec 2026). Still to fill in: the departure list (`LEAVE_DOCS`), the lead times (`LEAD`), the policy links (`POLICY_URL`, `FAQ_PDF_URL`) and the team email (`GM_EMAIL`), all in `index.html`.
+- Work permit and TRC document lists follow Global Mobility's clarification (Dec 2026). Staff contact Global Mobility through Service Connect / People Support (RMIT's FAQ, Q8); set `GM_EMAIL` in `index.html` to use an email address instead.
 - Document icons in `img/icons/` are by the team's 2D artist. Contact details, the RMIT logo and the Museo font are placeholders.
 - There is no sign-in and no document upload, by Global Mobility's request.
