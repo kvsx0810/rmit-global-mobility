@@ -593,6 +593,23 @@ body.personal .calall{border-color:#e60028}
   .hslide.stack .hbox h1,.hslide.stack .hbox p,.hslide.stack .hbox .ul{text-shadow:0 0 6px #fff,0 0 14px #fff,0 0 2px #fff}
   .hslide.stack .hbox .bigbtn,.hslide.stack .hbox .btn{text-shadow:none}
 }
+/* 3D hero banner: 4:1 image, text sits in the empty sky from 61% of the width */
+@media (min-width:1000px){
+  .hslide.stack .hmedia{height:max(250px,25vw)}
+  .hslide.stack .hmedia::after{background:linear-gradient(to left,rgba(255,255,255,.5) 0%,rgba(255,255,255,.4) 30%,rgba(255,255,255,0) 41%)}
+  .hslide.stack .hcap-in{max-width:none;margin:0;padding-left:61vw;padding-right:2vw;justify-content:flex-start}
+  .hslide.stack .hbox{max-width:none;gap:clamp(8px,.9vw,16px)}
+  .hslide.stack .hbox h1{font-size:clamp(24px,2.6vw,52px)}
+}
+@media (min-width:761px) and (max-width:999px){
+  .hslide.stack .hmedia{height:auto}
+  .hslide.stack .hmedia img{height:auto}
+  .hslide.stack .hmedia::after{display:none}
+  .hslide.stack .hcap{position:relative;inset:auto;display:block;padding:28px 0 36px}
+  .hslide.stack .hcap-in{justify-content:flex-start}
+  .hslide.stack .hbox{max-width:760px}
+}
+
 /* Hub */
 .hub-band{padding-block:48px 0;display:grid;gap:18px}
 .hub-band h1{font-size:clamp(32px,5vw,52px)}
@@ -1043,7 +1060,7 @@ function videoSlot(title,dur,href){
 function renderHome(){
   const saved=load(),back=saved&&saved.role,nm=acct.me&&acct.me.name?acct.me.name.split(' ')[0]:'',n=back?unread():0;
   const SL=[
-    {img:'img/hero-landscape.png',alt:'A staff member shaking hands, with a passport, TRC card and plane',stack:true,
+    {img:'img/hero-landscape-3d.webp',alt:'A Global Mobility staff member shaking hands with a colleague, with a passport, TRC card and plane',stack:true,
      h:back?'Welcome back'+(nm?', '+esc(nm):''):'Work permits, TRCs and leaving Vietnam',
      p:back?(n?'You have '+n+' new update'+(n>1?'s':'')+'.':'Your plan is ready when you are.'):'Get a plan with your own dates and documents.',
      cta:`<button class="btn lg" id="go">${back?'Open my plan':'Get my personal plan'}</button>`+(back?'<button class="ul" id="fresh">Start a new plan</button>':'<button class="ul" id="sample">Just looking? See a sample plan</button>')},
